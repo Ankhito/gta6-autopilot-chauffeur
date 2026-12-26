@@ -7,22 +7,22 @@
 -- Repository: https://github.com/nocturnalworship5-glitch/gta6-autopilot-chauffeur
 --
 -- Features:
---   1. Native-Styled In-Game Smartphone App ("ViceDrive", Alt+U or Phone Grid):
+--   1. Native-Styled In-Game Smartphone App ("ViceDrive", Ctrl+Shift+U or opt-in Phone Grid):
 --        * Multi-screen phone interface clipped inside GTA VI's calibrated phone
---          rect (`phone_app` + `game_ui` home tile registration).
+--          rect (`phone_app` + opt-in `game_ui` home tile registration).
 --        * Navigate with Arrow Keys / Enter / Backspace OR Controller D-Pad / A / B.
 --        * Home screen, 10 Curated Leonida Destinations, 5 Persistent Favorite
 --          Spots, and live Settings.
---   2. Road-Following AI Chauffeur (`Alt+N`):
+--   2. Road-Following AI Chauffeur (`Ctrl+Shift+N`):
 --        * Drives your current vehicle along Leonida roads straight to your map
 --          waypoint, any curated landmark, or any saved favorite spot via
 --          binary-verified `TASK::_TASK_VEHICLE_DRIVE_TO_COORD_2`.
---        * 4 Driving Styles (`Ctrl+Alt+N`): Chill (55 km/h), Cruise (85 km/h),
+--        * 4 Driving Styles (`Ctrl+Shift+Y`): Chill (55 km/h), Cruise (85 km/h),
 --          Fast (125 km/h), and Rush (175 km/h).
 --        * Live distance + ETA countdown, automatic re-routing if you move your
 --          map waypoint mid-drive, smooth arrival handoff, and instant manual
 --          takeover the moment you steer or brake!
---   3. Collision-Streamed Zero-Fall-Through Safe Fast-Travel (`Alt+T`):
+--   3. Collision-Streamed Zero-Fall-Through Safe Fast-Travel (`Ctrl+Shift+T`):
 --        * Pre-streams destination terrain & collision via `SET_FOCUS_POS_AND_VEL`
 --          + `LOAD_SCENE_START_SPHERE` + `REQUEST_COLLISION_AT_COORD` +
 --          `HAS_COLLISION_LOADED_AROUND_POSITION`.
@@ -30,18 +30,18 @@
 --          so 2D map waypoints (Z=0) NEVER drop you or your car through the map!
 --        * Brings your vehicle safely onto solid pavement and always cleans up
 --          `LOAD_SCENE_STOP` + `CLEAR_FOCUS` even on cancel or unload.
---   4. 10 Binary-Verified Leonida Destinations + 5 Saved Favorite Slots (`Alt+V`):
+--   4. 10 Binary-Verified Leonida Destinations + 5 Saved Favorite Slots (`Ctrl+Shift+V`):
 --        * Vice City Coast, Eastern Metro, Downtown Tower, Vice Beach South,
 --          Vice Keys Waterfront, Keys Coral Channel, South Coast Beach,
 --          Grassrivers Edge, Port Gellhorn, and Mt. Kalaga Peak.
 --        * For every spot: Chauffeur Drive There, Safe Fast-Travel, or Set GPS.
 --
--- Controls (conflict-free Alt combos - zero overlap with Golden Hour & FPS Guardian):
---   Alt + U       : Toggle ViceDrive In-Game Phone App
---   Alt + N       : Start / Stop Auto-Pilot Chauffeur to Map Waypoint
---   Ctrl + Alt + N: Cycle Driving Style (Chill -> Cruise -> Fast -> Rush)
---   Alt + T       : Safe Fast-Travel to Map Waypoint (brings car safely)
---   Alt + V       : Save Current Spot to Active Favorite Slot (1..5)
+-- Controls (DLSS-G focus-safe Ctrl+Shift combos - zero Alt WM_SYSKEYDOWN focus loss!):
+--   Ctrl + Shift + U : Toggle ViceDrive In-Game Phone App (non-FG DX12 overlay)
+--   Ctrl + Shift + N : Start / Stop Auto-Pilot Chauffeur to Map Waypoint
+--   Ctrl + Shift + Y : Cycle Driving Style (Chill -> Cruise -> Fast -> Rush)
+--   Ctrl + Shift + T : Safe Fast-Travel to Map Waypoint (brings car safely)
+--   Ctrl + Shift + V : Save Current Spot to Active Favorite Slot (1..5)
 --
 -- Threading Contract:
 --   * ALL `vise.native.call` invocations happen strictly inside `vise.on_tick`.
@@ -225,6 +225,7 @@ local cancel_on_input: boolean = load_bool("cancel_on_input", true)
 local brake_on_arrival: boolean = load_bool("brake_on_arrival", true)
 local keep_vehicle_on_warp: boolean = load_bool("keep_vehicle_on_warp", true)
 local follow_phone: boolean = load_bool("follow_phone", false)
+local register_phone_tile: boolean = load_bool("register_phone_tile", false)
 local show_trip_pill: boolean = load_bool("show_trip_pill", true)
 local use_mph: boolean = load_bool("use_mph", false)
 
@@ -308,6 +309,7 @@ local pending_restore = false
 
 -- Timers & accumulators
 local poll_accum_s = 0.0
+local bridge_poll_accum_s = 0.0
 local last_menu_sync_s = 0.0
 local toast_text: string? = nil
 local toast_timer_id: number? = nil
@@ -362,7 +364,7 @@ local function sync_menu_state()
     menu_page:set_toggle("cancel_on_input", cancel_on_input)
     menu_page:set_toggle("keep_vehicle_warp", keep_vehicle_on_warp)
     menu_page:set_toggle("show_trip_pill", show_trip_pill)
-    menu_page:set_label("cycle_style", "Driving Style: " .. st.label .. " [Ctrl+Alt+N]")
+    menu_page:set_label("cycle_style", "Driving Style: " .. st.label .. " [Ctrl+Shift+Y]")
 end
 
 local function set_driving_style(idx: number)
@@ -515,7 +517,7 @@ local function rebuild_phone_rows()
                 phone_rows_dirty = true
             end,
         })
-        table.insert(rows, { kind = "info", label = "Alt+N Drive | Alt+T Warp | Alt+U Phone" })
+        table.insert(rows, { kind = "info", label = "Ctrl+Shift: N Drive | T Warp | U Phone" })
 
     elseif phone_screen == "destinations" then
         app.title = "Destinations"
@@ -609,7 +611,7 @@ local function rebuild_phone_rows()
         table.insert(rows, {
             kind = "action",
             label = "Save Current Location",
-            detail = "Alt+V",
+            detail = "Ctrl+Shift+V",
             on_select = function()
                 pending_save_fav_slot = idx
                 phone_rows_dirty = true
@@ -688,6 +690,15 @@ local function rebuild_phone_rows()
         })
         table.insert(rows, {
             kind = "toggle",
+            label = "Register Phone Grid Tile",
+            value = register_phone_tile,
+            on_change = function(v: any)
+                register_phone_tile = v == true
+                vise.storage.set("register_phone_tile", register_phone_tile)
+            end,
+        })
+        table.insert(rows, {
+            kind = "toggle",
             label = "Auto-Open With Phone",
             value = follow_phone,
             on_change = function(v: any)
@@ -754,7 +765,7 @@ app = PhoneApp.create_app({
 rebuild_phone_rows()
 
 -- Register `vise-menu` Extensions items (compact footprint)
-menu_page:add_toggle("phone_open", "ViceDrive Phone App [Alt+U]", "Open or close the ViceDrive smartphone app overlay.", false, function(on: boolean)
+menu_page:add_toggle("phone_open", "ViceDrive Phone App [Ctrl+Shift+U]", "Open or close the ViceDrive smartphone app overlay.", false, function(on: boolean)
     app.visible = on
     if on then
         phone_screen = "home"
@@ -762,20 +773,20 @@ menu_page:add_toggle("phone_open", "ViceDrive Phone App [Alt+U]", "Open or close
     end
     sync_menu_state()
 end)
-menu_page:add_toggle("chauffeur_active", "Auto-Pilot to Waypoint [Alt+N]", "Engage or disengage road-following AI chauffeur to your map pin.", false, function(on: boolean)
+menu_page:add_toggle("chauffeur_active", "Auto-Pilot to Waypoint [Ctrl+Shift+N]", "Engage or disengage road-following AI chauffeur to your map pin.", false, function(on: boolean)
     if on and not drive_active then
         pending_drive_waypoint = true
     elseif not on and drive_active then
         pending_stop_drive_reason = "Stopped from menu"
     end
 end)
-menu_page:add_action("cycle_style", "Driving Style: Cruise (85 km/h) [Ctrl+Alt+N]", "Cycle Chill, Cruise, Fast, and Rush driving speeds.", function()
+menu_page:add_action("cycle_style", "Driving Style: Cruise (85 km/h) [Ctrl+Shift+Y]", "Cycle Chill, Cruise, Fast, and Rush driving speeds.", function()
     set_driving_style(style_index + 1)
 end)
-menu_page:add_action("warp_waypoint", "Safe Fast-Travel to Waypoint [Alt+T]", "Collision-streamed zero-fall-through warp to your active map pin.", function()
+menu_page:add_action("warp_waypoint", "Safe Fast-Travel to Waypoint [Ctrl+Shift+T]", "Collision-streamed zero-fall-through warp to your active map pin.", function()
     pending_warp_waypoint = true
 end)
-menu_page:add_action("save_fav", "Save Current Spot to Favorite [Alt+V]", "Save your current coordinates and heading into the active favorite slot.", function()
+menu_page:add_action("save_fav", "Save Current Spot to Favorite [Ctrl+Shift+V]", "Save your current coordinates and heading into the active favorite slot.", function()
     pending_save_fav_slot = selected_fav_slot
 end)
 menu_page:add_action("warp_vice_beach", "Fast-Travel: Vice Beach South", "Warp cleanly to Vice Beach South & East Bay.", function()
@@ -812,12 +823,12 @@ end)
 sync_menu_state()
 bridge:sync(true)
 
--- Conflict-free Alt hotkeys (zero overlap with Golden Hour Director or FPS Guardian)
-local key_toggle_phone = MenuBridge.bind_key("U", { alt = true })
-local key_cycle_style = MenuBridge.bind_key("N", { ctrl = true, alt = true })
-local key_toggle_drive = MenuBridge.bind_key("N", { alt = true })
-local key_warp_wp = MenuBridge.bind_key("T", { alt = true })
-local key_save_fav = MenuBridge.bind_key("V", { alt = true })
+-- DLSS-G focus-safe Ctrl+Shift hotkeys (never triggers Windows Alt WM_SYSKEYDOWN focus loss!)
+local key_toggle_phone = MenuBridge.bind_key("U", { ctrl = true, shift = true })
+local key_cycle_style = MenuBridge.bind_key("Y", { ctrl = true, shift = true })
+local key_toggle_drive = MenuBridge.bind_key("N", { ctrl = true, shift = true })
+local key_warp_wp = MenuBridge.bind_key("T", { ctrl = true, shift = true })
+local key_save_fav = MenuBridge.bind_key("V", { ctrl = true, shift = true })
 
 -- Cross-script event subscriptions
 vise.events.on("vise.mods.restore_all", function()
@@ -1120,7 +1131,7 @@ end
 if not vise.native.available() then
     vise.log("autopilot_chauffeur: loaded in offline mode (natives unavailable)")
 else
-    vise.log("autopilot_chauffeur: ready (Alt+U Phone App | Alt+N Chauffeur | Ctrl+Alt+N Style | Alt+T Safe Warp | Alt+V Save Spot)")
+    vise.log("autopilot_chauffeur: ready (Ctrl+Shift+U Phone | Ctrl+Shift+N Chauffeur | Ctrl+Shift+Y Style | Ctrl+Shift+T Safe Warp | Ctrl+Shift+V Save Spot)")
 end
 
 -- ---------------------------------------------------------------------------
@@ -1129,10 +1140,11 @@ end
 vise.on_tick(function(dt: number)
     local safe_dt = clamp(if dt > 0.0 then dt else (1.0 / 60.0), 0.001, 0.1)
 
-    -- 1) Update GameUI home tile dispatch & register ViceDrive tile once available
-    if type(vise.gameui) == "table" and vise.gameui.available() then
+    -- 1) Opt-in GameUI phone home tile dispatch (disabled by default to avoid
+    --    Scaleform phone grid hooks & per-frame GameUI.update overhead when idle!)
+    if (register_phone_tile or follow_phone) and type(vise.gameui) == "table" and vise.gameui.available() then
         pcall(GameUI.update)
-        if not phone_home_registered then
+        if register_phone_tile and not phone_home_registered then
             phone_home_registered = true
             local ok_reg, id = pcall(PhoneApp.register_home, {
                 id = "vicedrive",
@@ -1160,8 +1172,12 @@ vise.on_tick(function(dt: number)
         end
     end
 
-    -- 2) Poll `vise-menu` Extensions commands
-    bridge:poll()
+    -- 2) Poll `vise-menu` Extensions commands at 2 Hz (avoids per-frame disk I/O!)
+    bridge_poll_accum_s += safe_dt
+    if bridge_poll_accum_s >= 0.5 then
+        bridge_poll_accum_s = 0.0
+        bridge:poll()
+    end
 
     -- 3) Rising-edge Alt hotkeys (check multi-modifier first)
     if key_cycle_style() then
@@ -1302,38 +1318,41 @@ vise.on_tick(function(dt: number)
         begin_safe_warp_native(req)
     end
 
-    -- 7) Poll player position, vehicle speed & map waypoint at ~4 Hz
-    poll_accum_s += safe_dt
-    if poll_accum_s >= 0.25 then
-        poll_accum_s = 0.0
-        local ok_pos, px, py, pz = WorldNav.player_coords()
-        if ok_pos then
-            player_x, player_y, player_z = px, py, pz
-            has_player_pos = true
-        else
-            has_player_pos = false
-        end
+    -- 7) True zero-cost idle path: poll player pos, vehicle speed & waypoint at 4 Hz
+    --    ONLY while Chauffeur, Safe Warp, or the Phone App is actively in use!
+    if drive_active or warp_phase ~= "idle" or app.visible then
+        poll_accum_s += safe_dt
+        if poll_accum_s >= 0.25 then
+            poll_accum_s = 0.0
+            local ok_pos, px, py, pz = WorldNav.player_coords()
+            if ok_pos then
+                player_x, player_y, player_z = px, py, pz
+                has_player_pos = true
+            else
+                has_player_pos = false
+            end
 
-        local veh = VehicleHelpers.current_vehicle()
-        if veh ~= nil then
-            player_in_veh = true
-            local ok_s, spd = VehicleHelpers.get_speed_mps(veh)
-            cur_speed_mps = if ok_s then spd else 0.0
-        else
-            player_in_veh = false
-            cur_speed_mps = 0.0
-        end
+            local veh = VehicleHelpers.current_vehicle()
+            if veh ~= nil then
+                player_in_veh = true
+                local ok_s, spd = VehicleHelpers.get_speed_mps(veh)
+                cur_speed_mps = if ok_s then spd else 0.0
+            else
+                player_in_veh = false
+                cur_speed_mps = 0.0
+            end
 
-        local ok_wp, wx, wy, wz = ViseHelpers.get_waypoint_coords()
-        if ok_wp then
-            has_waypoint = true
-            wp_x, wp_y, wp_z = wx, wy, wz
-        else
-            has_waypoint = false
-        end
+            local ok_wp, wx, wy, wz = ViseHelpers.get_waypoint_coords()
+            if ok_wp then
+                has_waypoint = true
+                wp_x, wp_y, wp_z = wx, wy, wz
+            else
+                has_waypoint = false
+            end
 
-        if app.visible and phone_screen == "home" then
-            phone_rows_dirty = true
+            if app.visible and phone_screen == "home" then
+                phone_rows_dirty = true
+            end
         end
     end
 
@@ -1443,7 +1462,7 @@ vise.ui.on_menu(function()
         ))
         vise.ui.separator()
 
-        if vise.ui.button(if app.visible then "Close Phone App (Alt+U)" else "Open Phone App (Alt+U)") then
+        if vise.ui.button(if app.visible then "Close Phone App (Ctrl+Shift+U)" else "Open Phone App (Ctrl+Shift+U)") then
             app.visible = not app.visible
             if app.visible then
                 phone_screen = "home"
@@ -1452,15 +1471,15 @@ vise.ui.on_menu(function()
             sync_menu_state()
         end
         vise.ui.same_line()
-        if vise.ui.button(if drive_active then "Stop Chauffeur (Alt+N)" else "Drive Waypoint (Alt+N)") then
+        if vise.ui.button(if drive_active then "Stop Chauffeur (Ctrl+Shift+N)" else "Drive Waypoint (Ctrl+Shift+N)") then
             queue_toggle_chauffeur_waypoint()
         end
         vise.ui.same_line()
-        if vise.ui.button("Fast-Travel Pin (Alt+T)") then
+        if vise.ui.button("Fast-Travel Pin (Ctrl+Shift+T)") then
             pending_warp_waypoint = true
         end
 
-        vise.ui.text("Driving Style (Ctrl+Alt+N):")
+        vise.ui.text("Driving Style (Ctrl+Shift+Y):")
         for i, st in ipairs(DRIVING_STYLES) do
             if i > 1 then
                 vise.ui.same_line()
@@ -1482,7 +1501,7 @@ vise.ui.on_menu(function()
         end
 
         vise.ui.separator()
-        vise.ui.text("Saved Favorites (Alt+V saves active slot #" .. tostring(selected_fav_slot) .. "):")
+        vise.ui.text("Saved Favorites (Ctrl+Shift+V saves active slot #" .. tostring(selected_fav_slot) .. "):")
         for i = 1, MAX_FAVORITES do
             local f = favorites[i]
             local det = if f.saved and has_player_pos
@@ -1600,7 +1619,7 @@ vise.ui.on_hud(function()
         local body = if toast_text ~= nil
             then toast_text
             else string.format(
-                "%s  |  %s  |  ETA %s  (Steer/Alt+N to take over)",
+                "%s  |  %s  |  ETA %s  (Steer/Ctrl+Shift+N to take over)",
                 drive_dest_name,
                 format_dist(drive_dist_m),
                 drive_eta_str

@@ -17,12 +17,12 @@ A sleek, **zero-game-file-edit** **In-Game Smartphone App (`ViceDrive`)**, **Roa
 
 ## Highlights
 
-- **In-Game Smartphone App (`ViceDrive`, `Alt+U` + Phone Home Tile):** Native-styled multi-screen app clipped cleanly inside GTA VI's calibrated smartphone screen rect (`phone_app` + `game_ui`). Navigate seamlessly with **Arrow Keys / Enter / Backspace** or **Xbox / PlayStation D-Pad / A / B**.
-- **Real Road-Following AI Chauffeur (`Alt+N`):** Uses binary-verified `TASK::_TASK_VEHICLE_DRIVE_TO_COORD_2` to drive your current vehicle along Leonida roads straight to your map waypoint, any curated landmark, or any saved favorite spot.
-- **4 Driving Styles (`Ctrl+Alt+N`):** Switch live between **Chill (`55 km/h`)**, **Cruise (`85 km/h`)**, **Fast (`125 km/h`)**, and **Rush (`175 km/h`)**.
-- **Smart Live Trip Engine:** Shows live distance + ETA countdown in a sleek bottom-center trip pill (only visible during active trips, auto-hides in Photo Mode), automatically re-routes if you move your map pin mid-drive, brakes cleanly on arrival, and gives **instant manual takeover** the second you touch steering or brake.
-- **Collision-Streamed Safe Fast-Travel (`Alt+T`):** Pre-streams destination terrain & collision (`LOAD_SCENE_START_SPHERE` + `HAS_COLLISION_LOADED_AROUND_POSITION`) and probes exact ground elevation (`WorldNav.resolve_ground_z`) so even raw 2D map waypoints (`Z = 0`) land you and your vehicle squarely on solid pavement — NEVER falling through the void.
-- **10 Binary-Verified Leonida Landmarks + 5 Saved Favorites (`Alt+V`):** Every spot supports **Chauffeur Drive There**, **Safe Fast-Travel**, or **Set GPS Pin**, with favorites persisted across sessions via `vise.storage`.
+- **In-Game Smartphone App (`ViceDrive`, `Ctrl+Shift+U` + opt-in Phone Home Tile):** Native-styled multi-screen app clipped cleanly inside GTA VI's calibrated smartphone screen rect (`phone_app`). Navigate seamlessly with **Arrow Keys / Enter / Backspace** or **Xbox / PlayStation D-Pad / A / B**. (Scaleform home-grid registration is opt-in so idle gameplay runs with zero phone-hook overhead.)
+- **Real Road-Following AI Chauffeur (`Ctrl+Shift+N`):** Uses binary-verified `TASK::_TASK_VEHICLE_DRIVE_TO_COORD_2` to drive your current vehicle along Leonida roads straight to your map waypoint, any curated landmark, or any saved favorite spot.
+- **4 Driving Styles (`Ctrl+Shift+Y`):** Switch live between **Chill (`55 km/h`)**, **Cruise (`85 km/h`)**, **Fast (`125 km/h`)**, and **Rush (`175 km/h`)**.
+- **Smart Live Trip Engine & Zero Idle Overhead:** Runs **0 native calls per frame when idle**, shows live distance + ETA countdown while active, automatically re-routes if you move your map pin mid-drive, brakes cleanly on arrival, and gives **instant manual takeover** the second you touch steering or brake.
+- **Collision-Streamed Safe Fast-Travel (`Ctrl+Shift+T`):** Pre-streams destination terrain & collision (`LOAD_SCENE_START_SPHERE` + `HAS_COLLISION_LOADED_AROUND_POSITION`) and probes exact ground elevation (`WorldNav.resolve_ground_z`) so even raw 2D map waypoints (`Z = 0`) land you and your vehicle squarely on solid pavement — NEVER falling through the void.
+- **10 Binary-Verified Leonida Landmarks + 5 Saved Favorites (`Ctrl+Shift+V`):** Every spot supports **Chauffeur Drive There**, **Safe Fast-Travel**, or **Set GPS Pin**, with favorites persisted across sessions via `vise.storage`.
 
 ---
 
@@ -51,7 +51,7 @@ A sleek, **zero-game-file-edit** **In-Game Smartphone App (`ViceDrive`)**, **Roa
 | 9 | **Port Gellhorn** | Port Gellhorn | Chauffeur / Safe Fast-Travel / Set GPS |
 | 10 | **Mt. Kalaga Peak (154m)** | North Peaks | Chauffeur / Safe Fast-Travel / Set GPS |
 
-Plus **5 Persistent Saved Favorite Slots** (`Safehouse`, `Favorite #2`, `Scenic Spot`, `Beach Strip`, `Custom Pin`) — press `Alt+V` anywhere to save your exact coordinates and heading!
+Plus **5 Persistent Saved Favorite Slots** (`Safehouse`, `Favorite #2`, `Scenic Spot`, `Beach Strip`, `Custom Pin`) — press `Ctrl+Shift+V` anywhere to save your exact coordinates and heading!
 
 ---
 
@@ -67,10 +67,10 @@ Plus **5 Persistent Saved Favorite Slots** (`Safehouse`, `Favorite #2`, `Scenic 
 3. Launch the game - VISE loads it automatically!
 
 ### Option 2: Official VISE `.vmod` Package Install
-1. Download `autopilot-chauffeur-1.0.0.vmod` from the **[Latest Release](https://github.com/nocturnalworship5-glitch/gta6-autopilot-chauffeur/releases/latest)**.
+1. Download `autopilot-chauffeur-1.0.1.vmod` from the **[Latest Release](https://github.com/nocturnalworship5-glitch/gta6-autopilot-chauffeur/releases/latest)**.
 2. Install with `vise-manage`:
    ```powershell
-   python tools/vise-manage.py mod install autopilot-chauffeur-1.0.0.vmod --target "E:\VODKA"
+   python tools/vise-manage.py mod install autopilot-chauffeur-1.0.1.vmod --target "E:\VODKA"
    ```
 
 ### Uninstall / Disable
@@ -80,18 +80,18 @@ Plus **5 Persistent Saved Favorite Slots** (`Safehouse`, `Favorite #2`, `Scenic 
 
 ## Controls
 
-All shortcuts use conflict-free `Alt` combos (zero overlap with normal driving, `discord_rpc.luau`, [Golden Hour & Neon Vice Lighting Director](https://github.com/nocturnalworship5-glitch/gta6-golden-hour-director), or [Adaptive FPS Guardian](https://github.com/nocturnalworship5-glitch/gta6-adaptive-fps-guardian)).
+All shortcuts use DLSS Frame Generation focus-safe `Ctrl+Shift` combos (never triggers Windows `Alt` system-menu focus bounces or overlaps with normal driving, `discord_rpc.luau`, [Golden Hour & Neon Vice Lighting Director](https://github.com/nocturnalworship5-glitch/gta6-golden-hour-director), or [Adaptive FPS Guardian](https://github.com/nocturnalworship5-glitch/gta6-adaptive-fps-guardian)).
 
 | Shortcut | Action |
 |---|---|
-| `Alt + U` | Open / Close **ViceDrive In-Game Phone App** |
-| `Alt + N` | Start / Stop **AI Chauffeur** to Active Map Waypoint |
-| `Ctrl + Alt + N` | Cycle **Driving Style** (`Chill -> Cruise -> Fast -> Rush`) |
-| `Alt + T` | **Safe Fast-Travel** to Active Map Waypoint (brings car safely) |
-| `Alt + V` | **Save Current Location** to Active Favorite Slot (`1..5`) |
+| `Ctrl + Shift + U` | Open / Close **ViceDrive In-Game Phone App** (non-FG DX12 overlay) |
+| `Ctrl + Shift + N` | Start / Stop **AI Chauffeur** to Active Map Waypoint |
+| `Ctrl + Shift + Y` | Cycle **Driving Style** (`Chill -> Cruise -> Fast -> Rush`) |
+| `Ctrl + Shift + T` | **Safe Fast-Travel** to Active Map Waypoint (brings car safely) |
+| `Ctrl + Shift + V` | **Save Current Location** to Active Favorite Slot (`1..5`) |
 | `W / A / S / D` or Stick | **Instant Manual Takeover** while Chauffeur is driving |
 
-### Inside the ViceDrive Phone App (`Alt+U`)
+### Inside the ViceDrive Phone App (`Ctrl+Shift+U`)
 - **Keyboard:** `Up / Down` select row, `Left / Right` switch style/toggle, `Enter` activate, `Backspace` go back / close.
 - **Controller:** `D-Pad Up / Down` select, `D-Pad Left / Right` switch, `A / Cross` activate, `B / Circle` go back / close.
 

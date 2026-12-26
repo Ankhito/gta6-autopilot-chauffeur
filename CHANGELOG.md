@@ -2,6 +2,14 @@
 
 All notable changes to **ViceDrive - Auto-Pilot Chauffeur & Safe Fast-Travel** will be documented in this file.
 
+## [1.0.1] - 2026-12-26
+
+### Fixed & Improved
+- **True Zero-Cost Idle Path**: Eliminated 4 Hz background native polling (`player_coords`, `current_vehicle`, `get_waypoint_coords`) while Chauffeur, Safe Warp, and the Phone App are idle — **0 native calls/frame when idle**.
+- **Opt-In Scaleform Phone Home Tile (`register_phone_tile = false` by default)**: Stops per-frame `GameUI.update()` calls and repeated Scaleform phone grid hooks unless explicitly opted into in ViceDrive Options (you can still open ViceDrive anytime via `Ctrl+Shift+U` or trigger Chauffeur/Warp directly via hotkeys with full DLSS Frame Generation compatibility).
+- **DLSS Frame Generation Focus-Safe Hotkeys (`Ctrl+Shift+...`)**: Replaced all `Alt+...` shortcuts with `Ctrl+Shift+U/N/Y/T/V` so Windows `WM_SYSKEYDOWN` never bounces focus or resets DLSS-G.
+- **Throttled Menu Bridge Polling**: Throttled `bridge:poll()` from every frame to 2 Hz, eliminating per-frame disk I/O stalls on GTA VI's script thread.
+
 ## [1.0.0] - 2026-12-26
 
 ### Added
