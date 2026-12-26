@@ -1,0 +1,9 @@
+{
+  "schema": "vise.vmod.v1",
+  "id": "autopilot-chauffeur",
+  "name": "ViceDrive - Auto-Pilot Chauffeur & Safe Fast-Travel",
+  "version": "1.0.0",
+  "author": "nocturnalworship5-glitch",
+  "min_vise_version": "0.9.10",
+  "depends": []
+}
